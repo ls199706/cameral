@@ -1,0 +1,27 @@
+Building for production...
+[0/4] Write sources
+[1/4] Write swift-version-7974D3F7F03D5E95.txt
+[3/5] Compiling CardProbe main.swift
+[3/5] Write Objects.LinkFileList
+[4/5] Linking CardProbe
+Build of product 'CardProbe' complete! (10.67s)
+METRIC font=PingFangSC-Regular size=41.706
+METRIC cjk_advance=41.706 ratio=1.000
+METRIC latin10_advance=203.221 per_char=20.322
+METRIC ascent=44.208 descent=14.180 leading=0.000
+METRIC lineBox=58.388 ratio=1.400
+METRIC body_extra=27.804 pitch=86.192
+METRIC text_w=923.490 label_w=208.530
+WRAP label=工程部位 lines=2 widths=["709.002", "125.118"]
+WRAPLINE label=工程部位 i=0 chars=17 text=西藏怒江俄米水电站可行性研究阶段物
+WRAPLINE label=工程部位 i=1 chars=3 text=探测试
+WRAP label=工程内容 lines=1 widths=["480.770"]
+WRAPLINE label=工程内容 i=0 chars=14 text=ZKK36 钻孔全景数字成象
+WRAP label=拍摄时间 lines=1 widths=["318.788"]
+WRAPLINE label=拍摄时间 i=0 chars=16 text=2026.11.04 12:06
+WRAP label=天　　气 lines=1 widths=["286.256"]
+WRAPLINE label=天　　气 i=0 chars=9 text=晴，少云 8.7℃
+WRAP label=地　　址 lines=1 widths=["650.096"]
+WRAPLINE label=地　　址 i=0 chars=17 text=林芝市察瓦龙乡219国道怒江大峡谷
+METRIC card_h=637.306 ratio=0.642
+IMAGE /Users/runner/work/cameral/cameral/cardprobe/out/card_macos_2x.png size=1986x1436
