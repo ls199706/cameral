@@ -1,0 +1,84 @@
+# 在 GitHub 的 macOS runner 上生成 xtool 需要的 Darwin Swift SDK 包。
+#
+# 为什么这么绕：xtool 的 release 不附带 SDK，而 Apple 的 Xcode.xip 必须登录 Apple ID
+# 才能下载（本机账号被 Apple 判定「不符合条件」）。macOS runner 自带的 Xcode.app 里
+# 就有 iOS SDK，`xtool sdk build` 可以直接吃它——全程不需要任何 Apple 账号。
+#
+# 用法：
+#   1. 新建一个仓库（公开/私有都行），把本文件放到 .github/workflows/
+#   2. Actions → build-darwin-sdk → Run workflow（tag 保持 xtoolsdk-v1）
+#   3. 跑完到 Releases 里下载 darwin-x86_64.tar.gz（约 700MB）
+#   4. 本机 WSL 里执行：bash tools/ios-local/install-darwin-sdk.sh <下载的tar.gz路径>
+#
+# 什么时候要重跑：换 xtool 版本、换 Xcode 版本、换 iOS 最低版本时。
+
+name: build-darwin-sdk
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach the SDK to"
+        required: true
+        default: xtoolsdk-v1
+      xtool_version:
+        description: "xtool version (must match the Linux side)"
+        required: true
+        default: "1.24.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build darwin.xtoolsdk from installed Xcode
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          xcode="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          echo "Selecting $xcode"
+          sudo xcode-select -s "$xcode"
+          echo "XCODE_APP=$xcode" >> "$GITHUB_ENV"
+          xcodebuild -version
+
+      - name: Install xtool
+        run: |
+          brew tap xtool-org/tools || true
+          brew install "xtool-org/tools/xtool@${{ inputs.xtool_version }}" \
+            || brew install xtool-org/tools/xtool
+          xtool --version
+
+      - name: Build Darwin SDK bundle
+        # --arch 必须和消费端（WSL x86_64）一致，否则装不上。
+        run: |
+          mkdir -p out
+          xtool sdk build "$XCODE_APP" --arch x86_64 out/
+          ls -la out/
+          emitted="$(find out -maxdepth 1 -type d \( -name 'darwin.artifactbundle' -o -name 'darwin.xtoolsdk' \) | head -1)"
+          if [ -z "$emitted" ]; then
+            echo "ERROR: xtool 没有产出 SDK bundle" >&2
+            ls -la out/ >&2
+            exit 1
+          fi
+          name="$(basename "$emitted")"
+          tar -C out -czf "out/darwin-x86_64.tar.gz" "$name"
+          ls -lh out/darwin-x86_64.tar.gz
+
+      - name: Upload as release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          tag="${{ inputs.tag }}"
+          xcode_version="$(xcodebuild -version 2>/dev/null | head -1 | tr -d '\n')"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "out/darwin-x86_64.tar.gz" --clobber
+          else
+            gh release create "$tag" "out/darwin-x86_64.tar.gz" \
+              --title "$tag" \
+              --notes "Darwin Swift SDK for xtool, built from ${xcode_version}." \
+              --target main
+          fi
