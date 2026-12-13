@@ -15,6 +15,9 @@ on:
       - "cardprobe/**"
       - ".github/workflows/card-probe.yml"
 
+permissions:
+  contents: write
+
 jobs:
   probe:
     name: Measure text semantics
