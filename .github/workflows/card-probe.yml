@@ -42,3 +42,21 @@ jobs:
             cardprobe/out/*.png
             cardprobe/out/probe.log
           if-no-files-found: error
+
+      # 把量测结果和视觉稿直接提交回仓库：artifact 下载需要登录，
+      # 提交进 git 后任何只读镜像（ghfast 等）都能取到。
+      - name: Publish results into repo
+        if: always()
+        run: |
+          mkdir -p probe-results
+          cp -f cardprobe/out/card_macos_2x.png probe-results/ || true
+          cp -f cardprobe/out/probe.log probe-results/metrics.log || true
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add probe-results
+          if git diff --cached --quiet; then
+            echo "no change"
+          else
+            git commit -m "chore(probe): publish metrics + png [skip ci]"
+            git push
+          fi
