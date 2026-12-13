@@ -1,0 +1,44 @@
+# 在 macOS runner 上跑排版语义探针（CoreText + SwiftUI ImageRenderer）。
+#
+# 为什么在 CI 跑：本机是 Windows + WSL，没有 Apple 工具链；GitHub 的 macOS
+# runner 自带 Xcode/Swift 和 PingFang 字体，量出来的就是 iOS 侧的真实语义
+# （SwiftUI/CoreText 与 iOS 共用一套文本引擎）。
+#
+# 产物：日志里的 METRIC/WRAP 行（直接抄进 docs/）+ PNG 视觉稿。
+
+name: card-probe
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "cardprobe/**"
+      - ".github/workflows/card-probe.yml"
+
+jobs:
+  probe:
+    name: Measure text semantics
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          swift --version
+          xcodebuild -version || true
+
+      - name: Run probe
+        working-directory: cardprobe
+        run: |
+          mkdir -p out
+          OUT_DIR="$PWD/out" swift run -c release CardProbe 2>&1 | tee out/probe.log
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: card-probe
+          path: |
+            cardprobe/out/*.png
+            cardprobe/out/probe.log
+          if-no-files-found: error
